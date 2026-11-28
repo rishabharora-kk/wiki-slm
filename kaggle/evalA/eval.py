@@ -25,7 +25,7 @@ def find(rel):
     pats = glob.glob(f"/kaggle/input/**/{rel}", recursive=True) or glob.glob(f"/kaggle/input/**/{os.path.basename(rel)}", recursive=True)
     return [p for p in pats if rel.split('/')[0] in p or '/' not in rel][0]
 def types(path):
-    import gguf
+    sys.path.insert(0, f'{W}/llama.cpp/gguf-py'); import gguf
     r = gguf.GGUFReader(path); c = {}
     for t in r.tensors: c[t.tensor_type.name] = c.get(t.tensor_type.name, 0) + 1
     return c
@@ -53,6 +53,6 @@ for name, rel in MODELS:
         if rc: print(o[-300:]); continue
         rc, o = sh(f"{B}/llama-perplexity -m {qf} -f {T}/test.txt -c 1024 --chunks {CHUNKS} -t 4 --kl-divergence-base {kld} --kl-divergence")
         r = {"model": name, "quant": q, "size": os.path.getsize(qf), "types": types(qf), **parse(o)}
-        print(r, flush=True); res.write(json.dumps(r) + "\n"); res.flush()
+        print(r, flush=True); print(o[-900:], flush=True) if r["kld"] is None else None; res.write(json.dumps(r) + "\n"); res.flush()
         os.remove(qf)
     os.remove(kld); os.remove(f32)

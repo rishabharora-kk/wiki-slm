@@ -25,9 +25,7 @@ for t in test.tolist():  # split on EOS so no special-token strings leak into th
         if cur: docs.append(tok.decode(cur)); cur = []
     else: cur.append(t)
 if cur: docs.append(tok.decode(cur))
-open(f"{T}/test.txt", "w").write("
-
-".join(docs))
+open(f"{T}/test.txt", "w").write((chr(10) * 2).join(docs))
 cfg = LlamaConfig(vocab_size=49152, hidden_size=512, intermediate_size=1536, num_hidden_layers=8, num_attention_heads=8,
                   num_key_value_heads=4, max_position_embeddings=1024, tie_word_embeddings=True, rms_norm_eps=1e-5)
 def find(rel):

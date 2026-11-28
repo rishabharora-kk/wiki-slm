@@ -18,7 +18,16 @@ B = f"{W}/llama.cpp/build/bin"
 D = os.path.dirname(glob.glob("/kaggle/input/**/meta.json", recursive=True)[0])
 tok = AutoTokenizer.from_pretrained("HuggingFaceTB/SmolLM2-135M")
 test = np.fromfile(f"{D}/test.bin", dtype=np.uint16, count=CHUNKS * 1024 + 2048).astype(np.int64)
-open(f"{T}/test.txt", "w").write(tok.decode(test))
+eos = tok.eos_token_id
+docs, cur = [], []
+for t in test.tolist():  # split on EOS so no special-token strings leak into the text
+    if t == eos:
+        if cur: docs.append(tok.decode(cur)); cur = []
+    else: cur.append(t)
+if cur: docs.append(tok.decode(cur))
+open(f"{T}/test.txt", "w").write("
+
+".join(docs))
 cfg = LlamaConfig(vocab_size=49152, hidden_size=512, intermediate_size=1536, num_hidden_layers=8, num_attention_heads=8,
                   num_key_value_heads=4, max_position_embeddings=1024, tie_word_embeddings=True, rms_norm_eps=1e-5)
 def find(rel):
@@ -32,7 +41,7 @@ def types(path):
 def parse(txt):
     d = {}
     for k, pat in [("ppl", r"Mean\s+PPL\(Q\)\s*:\s*([\d.]+)"), ("ppl_base", r"Mean\s+PPL\(base\)\s*:\s*([\d.]+)"),
-                   ("kld", r"Mean\s+KLD:\s*([\d.]+)"), ("dnll", r"Mean\s+ln\(PPL\(Q\)/PPL\(base\)\):\s*([-\d.]+)"),
+                   ("kld", r"Mean\s+KLD:\s*([\d.]+)"), ("dnll", r"Mean\s+ln\(PPL\(Q\)/PPL\(base\)\)\s*:\s*([-\d.]+)"), ("ppl_final", r"Final estimate: PPL = ([\d.]+)"),
                    ("same_top_p", r"Same top p:\s*([\d.]+)"), ("rms_dp", r"RMS Δp\s*:\s*([\d.]+)")]:
         m = re.search(pat, txt); d[k] = float(m.group(1)) if m else None
     return d

@@ -151,7 +151,10 @@ while step < end_step and not (a.max_steps and step >= a.max_steps):
         with open(f"{a.out}/val.jsonl", "a") as f: f.write(json.dumps({"step": step, "tokens": step * tok_per_step, "val": v}) + "\n")
     if step in miles: save(f"{a.out}/ckpt_{step*tok_per_step/1e9:.1f}B.pt", step)
     if time.time() - last_ck > a.ckpt_every_min * 60: save(latest, step); last_ck = time.time()
-    if time.time() - T_START > a.max_wall_min * 60: break
+    if step % 10 == 0:  # all ranks must stop on the SAME step, else the other rank hangs in allreduce (NCCL timeout)
+        stop = torch.tensor([1.0 if time.time() - T_START > a.max_wall_min * 60 else 0.0], device=dev)
+        if ddp: dist.all_reduce(stop, op=dist.ReduceOp.MAX)
+        if stop.item() > 0: break
 save(latest, step)
 if a.branch_from and step >= end_step and rank == 0:
     torch.save({"model": plain_sd(), "step": step}, f"{a.out}/final.pt")

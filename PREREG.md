@@ -1,4 +1,4 @@
-# Pre-registration v2 (DRAFT until frozen by commit SHA, before any trunk checkpoint exists)
+# Pre-registration v2 (FROZEN by the commit that introduces this header; trunk complete, no branch or quantization result yet exists)
 
 Revised after a second research pass (docs/research-pass2.md). Prior work we do NOT claim:
 cooldown/LR-decay drives PTQ error and LAWA helps (Catalan-Tatjer et al., 2510.06213, ICLR 2026);
@@ -32,3 +32,8 @@ schedule effects vanish below ~50M params (Thomassen, 2605.25966).
 
 Effects count only if larger than 2x the seed SD. Null results are reported as nulls.
 Confounds acknowledged: calibration/eval domain overlap, embedding share (~half of params), data repetition near 80 tok/param.
+
+## Freeze note (2026-11-30)
+Frozen after the clean trunk (4.0B tokens, final val 2.868) and before any branch arm or GGUF evaluation exists.
+Deviations after this commit must be listed in a "Deviations" section, not edited above.
+Known risk recorded in advance: H3's 0.01-nat FP-cost bound may be exceeded by QAT; if so, it is reported as a failed sub-claim.

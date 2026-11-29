@@ -3,7 +3,7 @@
 Trunk: constant LR (stable phase of WSD). Branch (--branch_from CKPT): 1-sqrt cooldown over
 cooldown_frac * trunk steps, fresh optimizer with 100-step warmup (identical for every arm)."""
 import argparse, glob, json, os, sys, time
-import numpy as np, torch, torch.distributed as dist, torch.nn as nn
+import numpy as np, torch, torch.distributed as dist, torch.nn as nn, torch.nn.functional as F
 import torch.nn.utils.parametrize as P
 from torch.nn.parallel import DistributedDataParallel as DDP
 from transformers import LlamaConfig, LlamaForCausalLM
@@ -100,6 +100,9 @@ if resume:
 net = DDP(raw, device_ids=[dev.index]) if ddp else raw
 if a.compile: net = torch.compile(net)
 
+def lm_loss(model_, x, y):  # logits[i] predicts y[i] (= token i+1). HF's labels= would shift again (bug fixed 2026-11-29).
+    return F.cross_entropy(model_(x).logits.float().view(-1, cfg.vocab_size), y.reshape(-1))
+
 def lr_at(s):
     if a.branch_from:
         w = min(1.0, (s - branch_start + 1) / 100)
@@ -122,7 +125,7 @@ def evaluate():
         t = torch.from_numpy(val[i:i + a.seq * bs + 1].astype(np.int64))
         x = t[:-1].view(bs, a.seq).to(dev); y = t[1:].view(bs, a.seq).to(dev)
         with torch.autocast(dev.type, dtype=torch.float16, enabled=cuda):
-            tot += raw(x, labels=y).loss.item(); n += 1
+            tot += lm_loss(raw, x, y).item(); n += 1
     raw.train(); return tot / max(n, 1)
 
 t0 = time.time(); last_ck = time.time(); net.train()
@@ -133,7 +136,7 @@ while step < end_step and not (a.max_steps and step >= a.max_steps):
         sync = not (ddp and k < accum - 1)
         with (net.no_sync() if not sync else torch.enable_grad()):
             with torch.autocast(dev.type, dtype=torch.float16, enabled=cuda):
-                loss = net(x, labels=y).loss / accum
+                loss = lm_loss(net, x, y) / accum
             scaler.scale(loss).backward()
     scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(raw.parameters(), 1.0)
     scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True); step += 1

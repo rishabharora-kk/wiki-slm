@@ -31,6 +31,9 @@ Goal: execute docs/PLAN.md ("Does it survive Q4?"). Owner: Claude as CEO/operato
 (none)
 
 ## Log
+- 2026-11-30: PARITY CHECK PASSED (kernel wiki-slm-evalP, CPU): clean R_1.0B, llama.cpp F32 ppl 20.16 vs HF scorer 20.80 on the same text (3% gap, attributable to tokenizer 
+
+ merging/BOS; earlier broken pipeline was ~1000). Clean R_1.0B pure Q8_0 KLD 0.00029, Q4_0 KLD 0.0260 (dNLL 0.026) -> quantization pipeline trustworthy. Next: full sweep via evalA-style kernel once branchF1 finals exist.
 - 2026-11-30: trunkF2 COMPLETE (~10.3h): resumed at 6241 OK (rank-synced stop worked, no NCCL error), reached step 13250 / 3.47B tok, val 2.879, max jump 0.003. Milestones 0.5B, 1.0B (F1) and 2.0B (F2) saved in trunkF2 output. Launched trunkF3 (wall 200 min, ~2000 steps) to finish 4.0B. GPU ~20h since the valid restart. Next: branches from F-chain milestones (kernel sources trunkF3), then GGUF eval with a llama.cpp-vs-HF ppl parity check FIRST.
 - 2026-11-30: trunkF3 COMPLETE: clean 4B trunk done (step 15258, val 2.868, ckpt_0.5B/1.0B/2.0B/4.0B exist in kernel wiki-slm-trunkF3 output trunk/). PREREG v2 FROZEN at commit 43dc8ab (before any branch/eval). Launched branchF1 (C0+EMA and C2 QAT at 0.5B and 1.0B, seed 0, ~3h). Next: llama.cpp-vs-HF ppl parity check (CPU kernel), then GGUF eval, then 2B/4B branches, C3, seeds.
 - 2026-11-29: trunkF1 ended by NCCL collective timeout at its wall limit (ranks hit the wall-clock stop on different steps; rank0 saved while rank1 waited in allreduce). Lost only the final save; ckpt_latest (28 min earlier, ~step 6.5k / ~1.7B tok), ckpt_0.5B, ckpt_1.0B intact. Healthy: val 4.84 -> 2.94 @1.64B tok (next-token), max jump 0.0004. FIX: stop decision all-reduced every 10 steps. Launched trunkF2 (resumes from F1, wall 620 min, ~2.2B tok -> reaches 2.0B milestone, maybe ~3.9B). GPU this week ~9.6h(F1)+0.25 since the invalid runs; quota status unknown.

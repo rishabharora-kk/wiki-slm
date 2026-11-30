@@ -31,6 +31,7 @@ Goal: execute docs/PLAN.md ("Does it survive Q4?"). Owner: Claude as CEO/operato
 (none)
 
 ## Log
+- 2026-11-30: branchF1 COMPLETE (~3.3 GPU-h, clean): final val (step 2200/4500, raw weights) 0.5B C0 3.0018 vs C2 3.0120 (+0.0103); 1.0B C0 2.8622 vs C2 2.8742 (+0.0120). QAT FP cost slightly EXCEEDS H3's 0.01 bound at both milestones (to be reported as is). Finals in kernel wiki-slm-branchF1 output br/<tag>_<arm>_s0/. Launched evalF1 (CPU): R/C0/C0ema/C2 x {0.5B,1.0B}, 7 --pure quants, KLD vs F32. GPU this week ~ +3.3h since F3.
 - 2026-11-30: PARITY CHECK PASSED (kernel wiki-slm-evalP, CPU): clean R_1.0B, llama.cpp F32 ppl 20.16 vs HF scorer 20.80 on the same text (3% gap, attributable to tokenizer 
 
  merging/BOS; earlier broken pipeline was ~1000). Clean R_1.0B pure Q8_0 KLD 0.00029, Q4_0 KLD 0.0260 (dNLL 0.026) -> quantization pipeline trustworthy. Next: full sweep via evalA-style kernel once branchF1 finals exist.

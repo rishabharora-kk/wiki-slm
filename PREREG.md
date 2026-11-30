@@ -37,3 +37,6 @@ Confounds acknowledged: calibration/eval domain overlap, embedding share (~half 
 Frozen after the clean trunk (4.0B tokens, final val 2.868) and before any branch arm or GGUF evaluation exists.
 Deviations after this commit must be listed in a "Deviations" section, not edited above.
 Known risk recorded in advance: H3's 0.01-nat FP-cost bound may be exceeded by QAT; if so, it is reported as a failed sub-claim.
+
+## Deviations
+- 2026-11-30 (after evalF1 results were seen, so exploratory): `--pure` Q4_0 also quantizes the tied embedding/lm_head, which C2 left in fp. Added arm C2e (`--qat --qat_embed`, tied matrix fake-quantized in both uses) at 0.5B/1B. C2e is reported as an additional, post-hoc arm; C2 stays as registered.

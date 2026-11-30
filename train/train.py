@@ -23,7 +23,7 @@ p.add_argument("--max_wall_min", type=float, default=660); p.add_argument("--ckp
 p.add_argument("--val_every", type=int, default=250); p.add_argument("--seed", type=int, default=0)
 p.add_argument("--branch_from"); p.add_argument("--cooldown_frac", type=float, default=0.2)
 p.add_argument("--final_lr_frac", type=float, default=0.0)
-p.add_argument("--ema", type=float, default=0); p.add_argument("--qat", action="store_true")
+p.add_argument("--ema", type=float, default=0); p.add_argument("--qat", action="store_true"); p.add_argument("--qat_embed", action="store_true")  # also fake-quantize the tied embedding/lm_head
 p.add_argument("--compile", action="store_true")
 p.add_argument("--max_steps", type=int, default=0)  # smoke tests
 a = p.parse_args()
@@ -75,7 +75,10 @@ def add_qat():
     class Q(nn.Module):
         def forward(self, w): return q4_0_ste(w)
     for m in raw.modules():  # every 2-D linear weight; tied embedding/lm_head stays fp (llama.cpp keeps it Q6_K/Q8_0-ish)
-        if isinstance(m, nn.Linear) and m is not raw.lm_head: P.register_parametrization(m, "weight", Q())
+        if isinstance(m, nn.Linear) and (m is not raw.lm_head or a.qat_embed): P.register_parametrization(m, "weight", Q())
+    if a.qat_embed:  # tied: both uses of the shared matrix see the quantized weights, one fp master copy gets both gradients
+        P.register_parametrization(raw.model.embed_tokens, "weight", Q())
+        raw.lm_head.parametrizations.weight.original = raw.model.embed_tokens.parametrizations.weight.original
 
 def plain_sd():  # state dict with parametrizations stripped, loadable into a plain Llama
     return {k.replace("parametrizations.weight.original", "weight"): v for k, v in raw.state_dict().items()
